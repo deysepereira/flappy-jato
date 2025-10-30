@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird com Aviões e Ranking</title>
+
+    <!-- Estilos CSS embutidos -->
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+                Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #00aaff; /* Cor do céu */
+            overflow: hidden;
+            touch-action: manipulation; /* Desativa zoom por toque */
+        }
+
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            font-size: 1.5rem;
+            margin: 0;
+            padding-bottom: 10px;
+        }
+
+        /* --- Overlays (Telas) --- */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+            z-index: 20;
+            padding: 20px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        #loadingOverlay {
+            visibility: visible;
+            z-index: 30;
+        }
+
+        #registrationOverlay,
+        #mainMenuOverlay {
+            visibility: hidden;
+        }
+
+        .overlay h2 {
+            margin-top: 0;
+            font-size: 2rem;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        /* --- Ecrã de Registo --- */
+        #registrationOverlay input {
+            font-size: 1.2rem;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 2px solid white;
+            background: #f0f0f0;
+            text-align: center;
+            color: #333;
+        }
+
+        /* --- Ecrã do Menu Principal --- */
+        #userIdDisplay {
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            word-break: break-all;
+            max-width: 90%;
+        }
+
+        #rankingContainer {
+            width: 80%;
+            max-width: 300px;
+            height: 40%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid white;
+            border-radius: 8px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        #rankingList {
+            list-style: none;
+            padding: 10px;
+            margin: 0;
+            text-align: left;
+        }
+
+        #rankingList li {
+            padding: 8px;
+            font-size: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #rankingList li:last-child {
+            border-bottom: none;
+        }
+
+        /* --- Jogo --- */
+        #gameContainer {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            max-width: 90vw; /* Responsivo */
+            max-height: 80vh; /* Responsivo */
+            background-color: #70c5ce; /* Cor de fundo do canvas */
+            border: 3px solid white;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            overflow: hidden; /* Garante que nada saia do canvas */
+            /* O jogo começa escondido */
+            display: none;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #scoreDisplay {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000,
+                -1px 1px 0 #000, 1px 1px 0 #000;
+            z-index: 10;
+            user-select: none;
+        }
+
+        /* Overlay original do jogo (agora não utilizado) */
+        #messageOverlay {
+            display: none; 
+        }
+
+        /* --- Botões --- */
+        .actionButton {
+            margin-top: 15px;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #4c4c4c;
+            background-color: #f7df1e; /* Amarelo "pássaro" */
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s ease, background-color 0.1s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .actionButton:active {
+            transform: translateY(2px);
+            background-color: #e6cf1c;
+        }
+
+        #jumpButton {
+            /* O botão de pulo começa escondido */
+            display: none; 
+        }
+
+        #changeNameButton {
+            background-color: #aaa;
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px 15px;
+        }
+        #changeNameButton:active {
+            background-color: #888;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Flappy Bird com Aviões</h1>
+
+    <!-- Ecrã de Carregamento -->
+    <div id="loadingOverlay" class="overlay">
+        <h2>A carregar...</h2>
+        <p>A autenticar e ligar à base de dados...</p>
+    </div>
+
+    <!-- Ecrã de Registo de Nome -->
+    <div id="registrationOverlay" class="overlay">
+        <h2>Bem-vindo!</h2>
+        <p>Insira um nome de jogador para o ranking:</p>
+        <input type="text" id="usernameInput" placeholder="O seu nome" maxlength="20">
+        <p id="registrationError" style="color: #ffcccc; display: none; margin: 5px 0 0 0;"></p>
+        <button id="saveUsernameButton" class="actionButton">Guardar e Jogar</button>
+    </div>
+
+    <!-- Ecrã de Menu Principal (Ranking) -->
+    <div id="mainMenuOverlay" class="overlay">
+        <h2>Menu Principal</h2>
+        <p id="welcomeMessage">Olá, jogador!</p>
+        <div id="userIdDisplay">A carregar ID...</div>
+        
+        <h3>Ranking (Top 10)</h3>
+        <div id="rankingContainer">
+            <ul id="rankingList">
+                <li>A carregar ranking...</li>
+            </ul>
+        </div>
+
+        <button id="startGameButton" class="actionButton">Iniciar Jogo!</button>
+        <button id="changeNameButton" class="actionButton">Mudar Nome</button>
+    </div>
+
+
+    <!-- Estrutura do Jogo (Começa escondida) -->
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="scoreDisplay">0</div>
+        <!-- O messageOverlay original está escondido via CSS -->
+        <div id="messageOverlay">
+            <h2 id="messageTitle">Flappy Bird com Aviões</h2>
+            <p id="messageText">Clique, Espaço ou o Botão para Iniciar</p>
+            <p id="scoreText" style="display: none;">Pontuação Final: <span id="finalScore">0</span></p>
+        </div>
+    </div>
+
+    <!-- Botão de Pulo (Começa escondido) -->
+    <button id="jumpButton" class="actionButton">Pular!</button>
+
+
+    <!-- Scripts do Firebase (Módulo) -->
+    <script type="module">
+        // Importações necessárias do Firebase SDK
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged, 
+            signInAnonymously, 
+            // signInWithCustomToken, // Não usado fora do ambiente de teste
+            setPersistence,
+            browserSessionPersistence
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            collection, 
+            addDoc, 
+            query, 
+            getDocs,
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Configuração Firebase ---
+        
+        // !!! IMPORTANTE !!!
+        // Cole a sua configuração do Firebase aqui
+        // Pode encontrá-la nas Definições do Projeto > Aplicações Web
+        const firebaseConfig = {
+            apiKey: "AIzaSyCLfoXapM_zo5fsEz2EEFOX9jfSuyrPJF8",
+            authDomain: "flappyrobo.firebaseapp.com",
+            projectId: "flappyrobo",
+            storageBucket: "flappyrobo.firebasestorage.app",
+            messagingSenderId: "1070678041547",
+            appId: "1:1070678041547:web:087551474954f3fe114c4e"
+        };
+        
+        // !!! IMPORTANTE !!!
+        // Este ID é usado para separar os dados no Firestore.
+        // Pode ser qualquer string única, ex: "flappy-robo-v1"
+        // (Corresponde ao {appId} nas regras de segurança)
+        const appId = "flappy-robo-main"; 
+
+        // Verificar se a config foi alterada
+        /* A verificação foi comentada pois a config está agora preenchida
+        if (firebaseConfig.apiKey === "COLE_SUA_API_KEY_AQUI") {
+            console.error("Erro: Configuração do Firebase não encontrada!");
+            const loadingEl = document.getElementById('loadingOverlay');
+            loadingEl.innerHTML = "<h2>Erro de Configuração</h2><p>Edite o ficheiro index.html e adicione a sua 'firebaseConfig'.</p>";
+            // Parar a execução
+            throw new Error("Firebase config not set."); 
+        }
+        */
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        setLogLevel('Debug'); // Ativa logs do Firestore na consola
+
+        // Variáveis globais de estado
+        let currentUserId = null;
+        let currentUsername = null;
+
+        // Seletores de elementos da UI
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const registrationOverlay = document.getElementById('registrationOverlay');
+        const mainMenuOverlay = document.getElementById('mainMenuOverlay');
+        const usernameInput = document.getElementById('usernameInput');
+        const registrationError = document.getElementById('registrationError'); // Novo seletor
+        const saveUsernameButton = document.getElementById('saveUsernameButton');
+        const startGameButton = document.getElementById('startGameButton');
+        const changeNameButton = document.getElementById('changeNameButton');
+        const rankingList = document.getElementById('rankingList');
+        const userIdDisplay = document.getElementById('userIdDisplay');
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        const gameContainer = document.getElementById('gameContainer');
+        const jumpButton = document.getElementById('jumpButton');
+
+        // --- Funções de UI ---
+
+        function showLoading() {
+            loadingOverlay.style.visibility = 'visible';
+            registrationOverlay.style.visibility = 'hidden';
+            mainMenuOverlay.style.visibility = 'hidden';
+            gameContainer.style.display = 'none';
+            jumpButton.style.display = 'none';
+        }
+
+        function showRegistration() {
+            loadingOverlay.style.visibility = 'hidden';
+            registrationOverlay.style.visibility = 'visible';
+            mainMenuOverlay.style.visibility = 'hidden';
+            gameContainer.style.display = 'none';
+            jumpButton.style.display = 'none';
+        }
+
+        function showMainMenu() {
+            loadingOverlay.style.visibility = 'hidden';
+            registrationOverlay.style.visibility = 'hidden';
+            mainMenuOverlay.style.visibility = 'visible';
+            gameContainer.style.display = 'none';
+            jumpButton.style.display = 'none';
+            
+            welcomeMessage.textContent = `Olá, ${currentUsername || 'Jogador'}!`;
+            // Carregar o ranking sempre que o menu é mostrado
+            loadRanking();
+        }
+
+        function showGame() {
+            loadingOverlay.style.visibility = 'hidden';
+            registrationOverlay.style.visibility = 'hidden';
+            mainMenuOverlay.style.visibility = 'hidden';
+            gameContainer.style.display = 'block';
+            jumpButton.style.display = 'block';
+            
+            // Inicia o jogo (função do script global)
+            window.startGame(); 
+        }
+
+        // --- Funções de Autenticação e Perfil ---
+
+        async function checkUserProfile(userId) {
+            // Caminho para o perfil PRIVADO do utilizador
+            const profileRef = doc(db, "artifacts", appId, "users", userId, "profile", "data");
+            try {
+                const docSnap = await getDoc(profileRef);
+                if (docSnap.exists()) {
+                    currentUsername = docSnap.data().username;
+                    showMainMenu(); // Utilizador existe, mostrar menu
+                } else {
+                    showRegistration(); // Novo utilizador, mostrar registo
+                }
+            } catch (error) {
+                console.error("Erro ao verificar perfil:", error);
+                showRegistration(); // Assume que é novo se houver erro
+            }
+        }
+
+        async function saveUsername() {
+            const username = usernameInput.value.trim();
+            registrationError.style.display = 'none'; // Esconde erro anterior
+
+            if (username && currentUserId) {
+                currentUsername = username;
+                // Caminho para o perfil PRIVADO do utilizador
+                const profileRef = doc(db, "artifacts", appId, "users", currentUserId, "profile", "data");
+                try {
+                    await setDoc(profileRef, { username: currentUsername });
+                    showMainMenu(); // Nome guardado, mostrar menu
+                } catch (error) {
+                    console.error("Erro ao guardar nome:", error);
+                    registrationError.textContent = "Erro ao guardar. Tente novamente.";
+                    registrationError.style.display = 'block';
+                }
+            } else {
+                // alert("Por favor, insira um nome válido."); // Erro original removido
+                registrationError.textContent = "Por favor, insira um nome válido."; // Correção
+                registrationError.style.display = 'block'; // Correção
+            }
+        }
+
+        // --- Funções do Ranking (Firestore) ---
+
+        async function loadRanking() {
+            rankingList.innerHTML = "<li>A carregar ranking...</li>";
+            // Caminho para a coleção PÚBLICA de scores
+            const rankingRef = collection(db, "artifacts", appId, "public/data/scores");
+            
+            try {
+                // As instruções proíbem orderBy() para evitar erros de índice.
+                // Vamos buscar tudo e ordenar no cliente.
+                const q = query(rankingRef); 
+                const querySnapshot = await getDocs(q);
+                
+                let scores = [];
+                querySnapshot.forEach((doc) => {
+                    scores.push(doc.data());
+                });
+
+                // Ordenar em memória (descendente)
+                scores.sort((a, b) => b.score - a.score);
+
+                // Limpar lista e exibir
+                rankingList.innerHTML = "";
+                if (scores.length === 0) {
+                    rankingList.innerHTML = "<li>Ninguém pontuou ainda. Sê o primeiro!</li>";
+                    return;
+                }
+
+                scores.slice(0, 10).forEach((score, index) => { // Mostrar Top 10
+                    const li = document.createElement('li');
+                    li.textContent = `#${index + 1} - ${score.username || 'Anónimo'}: ${score.score} pts`;
+                    rankingList.appendChild(li);
+                });
+
+            } catch (error) {
+                console.error("Erro ao carregar ranking:", error);
+                rankingList.innerHTML = "<li>Erro ao carregar ranking.</li>";
+            }
+        }
+
+        async function saveScoreToFirebase(score) {
+            // Só guarda se os requisitos forem cumpridos
+            // CORREÇÃO: Verifica se 'score' é um número finito E se é >= 15
+            if (!Number.isFinite(score) || score < 15 || !currentUserId || !currentUsername) {
+                console.log(`Pontuação ${score} não guardada. (Requisitos: ser um número >= 15, Logado, Nome definido)`);
+                return;
+            }
+
+            const scoreData = {
+                userId: currentUserId,
+                username: currentUsername,
+                score: score,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                // Caminho para a coleção PÚBLICA de scores
+                const scoresRef = collection(db, "artifacts", appId, "public/data/scores");
+                await addDoc(scoresRef, scoreData);
+                console.log("Pontuação guardada:", scoreData);
+            } catch (error) {
+                console.error("Erro ao guardar pontuação:", error);
+            }
+        }
+
+        // --- Event Listeners (UI) ---
+        saveUsernameButton.addEventListener('click', saveUsername);
+        startGameButton.addEventListener('click', showGame);
+        changeNameButton.addEventListener('click', showRegistration); // Permite mudar o nome
+
+        // --- Inicialização da Autenticação ---
+        
+        // Expor funções para o script global do jogo
+        window.saveScoreAndShowMenu = async (score) => {
+            await saveScoreToFirebase(score);
+            showMainMenu();
+        };
+        // Expor função para iniciar o jogo
+        window.startGame = () => {
+            // Esta função será chamada pelo botão "Iniciar Jogo"
+            // E irá chamar a função de reset do script do jogo
+            window.resetGameInternal();
+        };
+
+
+        // Tenta manter o utilizador logado na sessão
+        await setPersistence(auth, browserSessionPersistence);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Utilizador está logado
+                currentUserId = user.uid;
+                userIdDisplay.textContent = `ID Jogador: ${currentUserId}`;
+                checkUserProfile(currentUserId);
+            } else {
+                // Utilizador não está logado
+                currentUserId = null;
+                currentUsername = null;
+                // Tentar login anónimo
+                signInAnonymously(auth).catch((error) => {
+                    console.error("Erro no login anónimo:", error);
+                    loadingOverlay.innerHTML = "<h2>Erro de Autenticação</h2>";
+                });
+            }
+        });
+
+    </script>
+
+
+    <!-- Lógica do Jogo (Script Global) -->
+    <script>
+        // --- Seleção de Elementos ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        
+        // O overlay original já não é usado para 'Game Over'
+        // const messageOverlay = document.getElementById('messageOverlay');
+        
+        const gameJumpButton = document.getElementById('jumpButton'); // Nome diferente da var no módulo
+
+        // Ajusta o tamanho do canvas para o tamanho do container
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+
+        // --- Configurações do Jogo ---
+        let bird = {
+            x: canvas.width / 4,
+            y: canvas.height / 2,
+            width: 34,
+            height: 24,
+            gravity: 0.5,
+            jump: -8,
+            velocity: 0
+        };
+
+        let pipes = [];
+        let enemies = [];
+        let score = 0;
+        let frameCount = 0;
+        let gameSpeed = 2.5;
+        let isGameOver = true; // O jogo começa parado (no menu)
+        let enemySpawnActive = false;
+
+        const pipeWidth = 60;
+        const pipeGap = 150;
+        const pipeInterval = 90; // Frames entre novos canos
+        const enemyInterval = 120; // Frames entre novos aviões
+        const ENEMY_SCORE_THRESHOLD = 40; // Pontuação para aviões aparecerem
+        const SCORE_TO_SAVE = 15; // Pontuação mínima para o ranking
+
+        // --- Funções de Desenho ---
+
+        function drawBird() {
+            ctx.fillStyle = '#f7df1e'; // Amarelo (restaurado)
+            ctx.beginPath();
+            ctx.arc(bird.x + bird.width / 2, bird.y + bird.height / 2, Math.max(bird.width, bird.height) / 2 - 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+
+            // Olho
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(bird.x + bird.width * 0.7, bird.y + bird.height * 0.4, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(bird.x + bird.width * 0.75, bird.y + bird.height * 0.4, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bico
+            ctx.fillStyle = 'orange';
+            ctx.beginPath();
+            ctx.moveTo(bird.x + bird.width - 4, bird.y + bird.height / 2);
+            ctx.lineTo(bird.x + bird.width + 8, bird.y + bird.height / 2 + 5);
+            ctx.lineTo(bird.x + bird.width - 4, bird.y + bird.height / 2 + 10);
+            ctx.fill();
+        }
+
+        function drawPipes() {
+            ctx.fillStyle = '#228B22'; // Verde
+            pipes.forEach(pipe => {
+                ctx.fillRect(pipe.x, 0, pipeWidth, pipe.topHeight);
+                ctx.fillRect(pipe.x, pipe.topHeight + pipeGap, pipeWidth, canvas.height - (pipe.topHeight + pipeGap));
+            });
+        }
+
+        function drawEnemies() {
+            ctx.fillStyle = '#808080'; // Cinza
+            enemies.forEach(enemy => {
+                ctx.fillRect(enemy.x, enemy.y + 5, enemy.width, enemy.height - 10);
+                ctx.fillRect(enemy.x + 5, enemy.y, enemy.width - 10, enemy.height);
+                ctx.fillStyle = 'black';
+                ctx.fillRect(enemy.x - 5, enemy.y + 7, 5, 6);
+            });
+        }
+
+        // --- Funções de Lógica e Atualização ---
+
+        function updateBird() {
+            bird.velocity += bird.gravity;
+            bird.y += bird.velocity;
+
+            if (bird.y + bird.height > canvas.height) {
+                bird.y = canvas.height - bird.height;
+                bird.velocity = 0;
+                gameOver();
+            }
+            if (bird.y < 0) {
+                bird.y = 0;
+                bird.velocity = 0;
+            }
+        }
+
+        function generatePipes() {
+            if (frameCount % pipeInterval === 0) {
+                let topHeight = Math.random() * (canvas.height - pipeGap - 100) + 50;
+                pipes.push({
+                    x: canvas.width,
+                    topHeight: topHeight,
+                    passed: false
+                });
+            }
+        }
+
+        function updatePipes() {
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                let pipe = pipes[i];
+                pipe.x -= gameSpeed;
+
+                const topPipe = { x: pipe.x, y: 0, width: pipeWidth, height: pipe.topHeight };
+                const bottomPipe = { x: pipe.x, y: pipe.topHeight + pipeGap, width: pipeWidth, height: canvas.height - (pipe.topHeight + pipeGap) };
+
+                if (rectsIntersect(bird, topPipe) || rectsIntersect(bird, bottomPipe)) {
+                    gameOver();
+                    return;
+                }
+
+                if (!pipe.passed && bird.x > pipe.x + pipeWidth) {
+                    pipe.passed = true;
+                    score++;
+                    updateScoreDisplay();
+                }
+
+                if (pipe.x + pipeWidth < 0) {
+                    pipes.splice(i, 1);
+                }
+            }
+        }
+
+        function generateEnemies() {
+            if (!enemySpawnActive && score >= ENEMY_SCORE_THRESHOLD) {
+                enemySpawnActive = true;
+            }
+
+            if (enemySpawnActive && frameCount % enemyInterval === 0) {
+                let enemyY = bird.y + (Math.random() - 0.5) * 50;
+                if (enemyY < 0) enemyY = 0;
+                if (enemyY + 30 > canvas.height) enemyY = canvas.height - 30;
+
+                enemies.push({
+                    x: canvas.width,
+                    y: enemyY,
+                    width: 40,
+                    height: 20,
+                    speed: gameSpeed + 1
+                });
+            }
+        }
+
+        function updateEnemies() {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let enemy = enemies[i];
+                enemy.x -= enemy.speed;
+
+                if (rectsIntersect(bird, enemy)) {
+                    gameOver();
+                    return;
+                }
+
+                if (enemy.x + enemy.width < 0) {
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+
+        function rectsIntersect(a, b) {
+            return a.x < b.x + b.width &&
+                   a.x + a.width > b.x &&
+                   a.y < b.y + b.height &&
+                   a.y + a.height > b.y;
+        }
+
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = score;
+        }
+
+        // --- Funções de Controle do Jogo ---
+
+        function flap() {
+            if (!isGameOver) {
+                bird.velocity = bird.jump;
+            }
+        }
+
+        function handleInput(e) {
+            // Se o jogo acabou, não faz nada (o menu trata disso)
+            if (isGameOver) return; 
+
+            // Previne o comportamento padrão (ex: scroll ao premir espaço)
+            if (e && e.code === 'Space') {
+                e.preventDefault();
+            }
+            flap();
+        }
+
+        function gameOver() {
+            if (isGameOver) return; 
+            isGameOver = true;
+
+            // Chama a função exposta pelo módulo Firebase
+            // Esta função irá guardar a pontuação (se > 15) E mostrar o menu principal
+            window.saveScoreAndShowMenu(score);
+        }
+
+        // Esta função é agora chamada pelo script do módulo (window.startGame)
+        window.resetGameInternal = function() {
+            bird.y = canvas.height / 2;
+            bird.velocity = 0;
+            pipes = [];
+            enemies = [];
+            score = 0;
+            frameCount = 0;
+            enemySpawnActive = false;
+            isGameOver = false;
+
+            updateScoreDisplay();
+
+            // Inicia o loop do jogo
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (isGameOver) return; // Pára o loop se o jogo acabar
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+
+            generatePipes();
+            generateEnemies();
+            updateBird();
+            updatePipes();
+            updateEnemies(); 
+
+            drawBird();
+            drawPipes();
+            drawEnemies();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners (Controles do Jogo) ---
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                handleInput(e);
+            }
+        });
+
+        // O clique no canvas só funciona durante o jogo
+        canvas.addEventListener('mousedown', (e) => handleInput(e));
+        gameJumpButton.addEventListener('click', (e) => handleInput(e));
+        
+        gameJumpButton.addEventListener('mousedown', (e) => e.preventDefault());
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleInput(e);
+        }, { passive: false });
+
+        gameJumpButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleInput(e);
+        }, { passive: false });
+
+    </script>
+</body>
+</html>
+
+
