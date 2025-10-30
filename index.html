@@ -535,13 +535,14 @@
         const gameJumpButton = document.getElementById('jumpButton'); // Nome diferente da var no módulo
 
         // Ajusta o tamanho do canvas para o tamanho do container
-        canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = canvas.parentElement.clientHeight;
+        // ESTAS LINHAS SÃO MOVIDAS PARA 'resetGameInternal'
+        // canvas.width = canvas.parentElement.clientWidth;
+        // canvas.height = canvas.parentElement.clientHeight;
 
         // --- Configurações do Jogo ---
         let bird = {
-            x: canvas.width / 4,
-            y: canvas.height / 2,
+            x: 100, // Valor temporário, será redefinido em resetGameInternal
+            y: 300, // Valor temporário, será redefinido em resetGameInternal
             width: 34,
             height: 24,
             gravity: 0.5,
@@ -740,8 +741,25 @@
 
         // Esta função é agora chamada pelo script do módulo (window.startGame)
         window.resetGameInternal = function() {
+            // --- CORREÇÃO ---
+            // O tamanho do canvas deve ser definido AQUI,
+            // depois que o #gameContainer está visível (display: block)
+            // e tem dimensões reais.
+            if (canvas.parentElement) {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            } else {
+                // Fallback caso algo corra muito mal
+                canvas.width = 400;
+                canvas.height = 600;
+            }
+
+            // Redefine as posições do pássaro com base no tamanho real do canvas
+            bird.x = canvas.width / 4;
             bird.y = canvas.height / 2;
             bird.velocity = 0;
+            
+            // O resto da função de reset
             pipes = [];
             enemies = [];
             score = 0;
@@ -800,5 +818,6 @@
     </script>
 </body>
 </html>
+
 
 
