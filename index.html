@@ -546,7 +546,7 @@
             width: 34,
             height: 24,
             gravity: 0.5,
-            jump: -8,
+            jump: -6,
             velocity: 0
         };
 
@@ -557,6 +557,7 @@
         let gameSpeed = 2.5;
         let isGameOver = true; // O jogo começa parado (no menu)
         let enemySpawnActive = false;
+        let hasCrown = false; // <-- ADICIONADO: Controla se o pássaro tem a coroa
 
         const pipeWidth = 60;
         const pipeGap = 150;
@@ -591,6 +592,36 @@
             ctx.lineTo(bird.x + bird.width + 8, bird.y + bird.height / 2 + 5);
             ctx.lineTo(bird.x + bird.width - 4, bird.y + bird.height / 2 + 10);
             ctx.fill();
+
+            // --- CÓDIGO DA COROA ---
+            if (hasCrown) {
+                ctx.fillStyle = '#FFD700'; // Ouro
+                // Posição base da coroa, ligeiramente acima do topo visual do pássaro
+                let crownBaseX = bird.x + bird.width / 2 - 8; // Centraliza a coroa (16px de largura)
+                let crownBaseY = bird.y - 12; // Posição vertical acima da cabeça
+
+                ctx.beginPath();
+                // Base da coroa
+                ctx.rect(crownBaseX, crownBaseY, 16, 4);
+                
+                // Ponta 1 (esquerda)
+                ctx.moveTo(crownBaseX, crownBaseY);
+                ctx.lineTo(crownBaseX + 2, crownBaseY - 6);
+                ctx.lineTo(crownBaseX + 4, crownBaseY);
+
+                // Ponta 2 (centro)
+                ctx.moveTo(crownBaseX + 6, crownBaseY);
+                ctx.lineTo(crownBaseX + 8, crownBaseY - 8); // Ponta central mais alta
+                ctx.lineTo(crownBaseX + 10, crownBaseY);
+                
+                // Ponta 3 (direita)
+                ctx.moveTo(crownBaseX + 12, crownBaseY);
+                ctx.lineTo(crownBaseX + 14, crownBaseY - 6);
+                ctx.lineTo(crownBaseX + 16, crownBaseY);
+                
+                ctx.fill();
+            }
+            // --- FIM DO CÓDIGO DA COROA ---
         }
 
         function drawPipes() {
@@ -709,6 +740,13 @@
 
         function updateScoreDisplay() {
             scoreDisplay.textContent = score;
+
+            // --- ADICIONADO ---
+            // Adiciona a coroa ao atingir 20 pontos
+            if (score >= 20 && !hasCrown) {
+                hasCrown = true;
+            }
+            // --- FIM DA ADIÇÃO ---
         }
 
         // --- Funções de Controle do Jogo ---
@@ -765,6 +803,7 @@
             score = 0;
             frameCount = 0;
             enemySpawnActive = false;
+            hasCrown = false; // <-- ADICIONADO: Reinicia a coroa ao morrer
             isGameOver = false;
 
             updateScoreDisplay();
@@ -818,6 +857,7 @@
     </script>
 </body>
 </html>
+
 
 
 
